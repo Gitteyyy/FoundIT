@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FoundIT | Dashboard</title>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body class="dashboard-page">
+
+  <!-- TOP BAR -->
+  <!-- NAVBAR START (dashboard) -->
+  <header class="site-navbar">
+    <a href="index.html" class="brand">
+      <img src="images/salaming logo.png" alt="FoundIT Logo">
+      <h1>FoundIT</h1>
+    </a>
+    <nav class="nav-links">
+      <a href="dashboard.html" class="active">Home</a>
+      <a href="report.html">Report</a>
+      <a href="claim.html">Claim</a>
+      <a href="contact.html">Contact</a>
+      <a href="login.html">Logout</a>
+    </nav>
+  </header>
+  <!-- NAVBAR END -->
+
+  <!-- MAIN LAYOUT -->
+  <main class="dashboard-layout">
+
+    <!-- CENTER -->
+    <section class="dashboard-center">
+
+  <div class="student-search-bar">
+  <span class="search-left">🔍</span>
+  <input type="text" id="studentSearchInput" placeholder="Search items">
+  <span class="search-right" onclick="clearStudentSearch()">×</span>
+</div>
+
+  <div class="student-item-grid" id="studentItemGrid"></div>
+</section>
+
+
+    <!-- RIGHT PANEL -->
+    <aside class="schedule-panel">
+      <h2>Schedule</h2>
+      <p>○ Claim "Blue notebook" tomorrow</p>
+      <hr>
+      <hr>
+      <hr>
+    </aside>
+
+  </main>
+
+  <!-- FOOTER START -->
+  <footer class="site-footer container">
+    <div>© FoundIT — STI Ortigas-Cainta</div>
+    <div>
+      <a href="about.html">About</a> · <a href="contact.html">Contact</a>
+    </div>
+  </footer>
+  <!-- FOOTER END -->
+  <div id="claimToast" class="claim-toast">
+  Your claim has been submitted, please wait for approval.
+</div>
+
+  <script>
+function goToClaimPage(imagePath, title = "", desc = "") {
+    localStorage.setItem("claimImage", imagePath);
+    localStorage.setItem("claimTitle", title);
+    localStorage.setItem("claimDesc", desc);
+    window.location.href = "claim.html";
+}
+
+function escapeRegExp(string) {
+    return string.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+function highlightMatch(text, query) {
+    if (!query) return text;
+
+    const escapedQuery = escapeRegExp(query);
+    const regex = new RegExp(`(${escapedQuery})`, "gi");
+
+    return text.replace(regex, '<mark class="search-highlight">$1</mark>');
+}
+
+function filterStudentItems() {
+    const searchInput = document.getElementById("studentSearchInput");
+    if (!searchInput) return;
+
+    const query = searchInput.value.trim().toLowerCase();
+    const cards = document.querySelectorAll(".student-item-card");
+
+    cards.forEach(card => {
+        const title = card.dataset.title || "";
+        const desc = card.dataset.desc || "";
+
+        const titleEl = card.querySelector(".item-title");
+        const descEl = card.querySelector(".item-desc");
+
+        const titleLower = title.toLowerCase();
+        const descLower = desc.toLowerCase();
+
+        const isMatch =
+            query === "" ||
+            titleLower.includes(query) ||
+            descLower.includes(query);
+
+        if (isMatch) {
+            card.style.display = "block";
+            if (titleEl) titleEl.innerHTML = highlightMatch(title, query);
+            if (descEl) descEl.innerHTML = highlightMatch(desc, query);
+        } else {
+            card.style.display = "none";
+        }
+    });
+}
+
+function clearStudentSearch() {
+    const searchInput = document.getElementById("studentSearchInput");
+    if (!searchInput) return;
+
+    searchInput.value = "";
+    filterStudentItems();
+}
+
+function renderReportedItemsOnStudentDashboard() {
+    const grid = document.getElementById("studentItemGrid");
+    if (!grid) return;
+
+    const items = JSON.parse(localStorage.getItem("reportedItems")) || [];
+
+    grid.innerHTML = "";
+
+    if (items.length === 0) {
+        grid.innerHTML = `<p style="color:black;">No reported items yet.</p>`;
+        return;
+    }
+
+    items.forEach(item => {
+        const card = document.createElement("div");
+        card.className = "student-item-card";
+        card.dataset.title = item.title;
+        card.dataset.desc = item.claimedBy ? `Claimed by: ${item.claimedBy}` : item.desc;
+
+        card.onclick = function () {
+            goToClaimPage(
+                item.media,
+                item.title,
+                item.claimedBy ? `Claimed by: ${item.claimedBy}` : item.desc
+            );
+        };
+
+        card.innerHTML = `
+            <img src="${item.media}" alt="${item.title}">
+            <h3 class="item-title">${item.title}</h3>
+            <p class="item-desc">${item.claimedBy ? `Claimed by: ${item.claimedBy}` : item.desc}</p>
+        `;
+
+        grid.appendChild(card);
+    });
+}
+
+window.addEventListener("DOMContentLoaded", function () {
+    renderReportedItemsOnStudentDashboard();
+
+    const searchInput = document.getElementById("studentSearchInput");
+    if (searchInput) {
+        searchInput.addEventListener("input", filterStudentItems);
+    }
+});
+</script>
+</body>
+</html>
